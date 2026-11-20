@@ -1,6 +1,6 @@
 {
   "name": "snowman",
-  "version": "2.1.5-alpha",
+  "version": "2.1.6",
   "description": "An advanced story format for authors more experienced with HTML, CSS, and JavaScript. See its <a href='https://videlais.github.io/snowman/2/' target='_blank' rel='noopener noreferrer'>documentation</a>.",
   "license": "MIT",
   "repository": "https://github.com/videlais/snowman/",
@@ -62,6 +62,19 @@
   ],
   "overrides": {
     "js-yaml": "^4.3.1",
-    "nanoid": "^3.3.18"
+    "nanoid": "^3.3.18",
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    },
+    "test-exclude": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.9"
+    }
   }
 }

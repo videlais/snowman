@@ -57,6 +57,13 @@ describe('Passage', () => {
             expect(html).toContain('Hi bar');
         });
 
+        it('renders a passage link with a template expression in its label', () => {
+            const passage = new Passage(1, 'Test', [], '[[Discuss with <%= "abc" %>->Discuss with someone]]');
+            expect(passage.render()).toBe(
+                '<a href="javascript:void(0)" data-passage="Discuss with someone">Discuss with abc</a>'
+            );
+        });
+
         it('should trigger error event if _.template throws', () => {
             const passage = new Passage(1, 'Test', [], '<%= notDefinedVar %>');
             passage.render();
