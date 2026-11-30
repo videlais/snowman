@@ -14,6 +14,10 @@ It also includes the JavaScript libraries [jQuery](https://jquery.com/) and [Und
 
 Additional styling options are supplied through the inclusion of the [Marked](https://github.com/markedjs/marked) library.
 
+In Twine 2.4 and later, Snowman also provides passage-editor syntax coloring,
+formatting commands, and a delimiter checker. The checker reports obvious
+unmatched template and link delimiters; it does not validate JavaScript.
+
 ## Want to learn more?
 
 The [official Snowman documentation](https://videlais.github.io/snowman/2/) has more details about Snowman including multiple examples of how to do various tasks.
