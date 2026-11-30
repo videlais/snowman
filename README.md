@@ -4,7 +4,7 @@
 [![codecov](https://codecov.io/gh/videlais/snowman/branch/2.X/graph/badge.svg)](https://codecov.io/gh/videlais/snowman)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Snowman is a minimal Twine 2 story format designed for people who already know JavaScript and CSS originally created by Chris Klimas. It is currently maintained by Dan Cox.
+Snowman is an advanced Twine 2 story format designed for people who already know JavaScript and CSS originally created by Chris Klimas. It is currently maintained by Dan Cox.
 
 ## What does Snowman offer?
 
@@ -14,9 +14,13 @@ It also includes the JavaScript libraries [jQuery](https://jquery.com/) and [Und
 
 Additional styling options are supplied through the inclusion of the [Marked](https://github.com/markedjs/marked) library.
 
-In Twine 2.4 and later, Snowman also provides passage-editor syntax coloring,
-formatting commands, and a delimiter checker. The checker reports obvious
-unmatched template and link delimiters; it does not validate JavaScript.
+In Twine 2.4 and later, Snowman also provides passage-editor line numbers, syntax coloring, formatting commands, and a delimiter checker. The checker reports obvious unmatched template and link delimiters; it does not validate JavaScript.
+
+The passage editor's Styles menu formats selected text and lines. HTML
+Shorthand wraps selected text (or inserts an example), while Utility Functions
+inserts examples after the selection. The `renderToSelector` and `getStyles`
+examples are commented out until you adapt them to your story. The Documentation
+button opens the Snowman guide.
 
 ## Want to learn more?
 

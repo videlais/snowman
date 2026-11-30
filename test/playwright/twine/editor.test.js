@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
 const formatUrl = 'http://127.0.0.1:4178/snowman/format.js';
 
-async function openPassage(page) {
+async function openPassage(page, { extensionsEnabled = true } = {}) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('tab', { name: 'Twine' }).click();
@@ -24,6 +24,9 @@ async function openPassage(page) {
     has: page.getByRole('heading', { name: `Snowman ${version}` })
   });
   await expect(formatCard).toBeVisible();
+  if (!extensionsEnabled) {
+    await formatCard.getByRole('checkbox', { name: 'Use Editor Extensions' }).uncheck();
+  }
   await formatCard.getByRole('button', { name: 'Use As Default Story Format' }).click();
   await formats.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('tab', { name: 'Story' }).click();
@@ -33,19 +36,46 @@ async function openPassage(page) {
   await newStory.getByRole('button', { name: 'Create' }).click();
   await page.getByRole('button', { name: 'Untitled Passage' }).dblclick();
   const passage = page.getByRole('dialog', { name: 'Untitled Passage' });
-  await expect(passage.getByRole('button', { name: 'Check Syntax' })).toBeVisible();
+  if (extensionsEnabled) {
+    await expect(passage.getByRole('button', { name: 'Check Syntax' })).toBeVisible();
+  }
   return passage;
 }
 
 async function setPassage(page, passage, text) {
   await passage.getByRole('textbox', { name: 'Passage Text' }).focus();
   await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.insertText(text);
+  if (text) {
+    await page.keyboard.insertText(text);
+  } else {
+    await page.keyboard.press('Backspace');
+  }
 }
 
 async function passageText(passage) {
   return passage.locator('.CodeMirror').evaluate(element => element.CodeMirror.getValue());
 }
+
+test('shows and updates line numbers in the passage editor', async ({ page }) => {
+  const passage = await openPassage(page);
+  await setPassage(page, passage, 'First\nSecond\nThird');
+  const lineNumbers = passage.locator('.CodeMirror-code .CodeMirror-linenumber:visible');
+  await expect(lineNumbers).toHaveText(['1', '2', '3']);
+
+  await setPassage(page, passage, 'Only one line');
+  await expect(lineNumbers).toHaveText(['1']);
+  await expect.poll(() => passageText(passage)).toBe('Only one line');
+  await passage.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Untitled Passage' }).dblclick();
+  await expect(lineNumbers).toHaveText(['1']);
+});
+
+test('does not enable line numbers when editor extensions are disabled', async ({ page }) => {
+  const passage = await openPassage(page, { extensionsEnabled: false });
+  await setPassage(page, passage, 'First\nSecond');
+  await expect(passage.locator('.CodeMirror-code .CodeMirror-linenumber:visible')).toHaveCount(0);
+  await expect(passage.getByRole('button', { name: 'Check Syntax' })).toHaveCount(0);
+});
 
 test('loads the built JSONP format and colors passage syntax in Twine', async ({ page }) => {
   const errors = [];
@@ -89,6 +119,65 @@ test('formatting commands edit only selected lines and replace heading levels', 
   await passage.getByRole('button', { name: 'Styles' }).click();
   await passage.getByRole('button', { name: 'Header 1 (# )' }).click();
   await expect.poll(() => passageText(passage)).toBe('# Title');
+});
+
+test('toolbar menus insert styles, HTML shorthand and utility examples', async ({ page }) => {
+  const passage = await openPassage(page);
+  await setPassage(page, passage, 'First\nSecond\nThird');
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await passage.getByRole('button', { name: 'Styles' }).click();
+  await passage.getByRole('button', { name: 'Bulleted list (- )' }).click();
+  await expect.poll(() => passageText(passage)).toBe('- First\n- Second\nThird');
+
+  await setPassage(page, passage, 'Hello');
+  await page.keyboard.press('ControlOrMeta+A');
+  await passage.getByRole('button', { name: 'HTML Shorthand' }).click();
+  await passage.getByRole('button', { name: 'Span with classes' }).click();
+  await expect.poll(() => passageText(passage)).toBe('<span.large.green>Hello</span>');
+
+  await setPassage(page, passage, 'Keep');
+  await page.keyboard.press('ControlOrMeta+A');
+  await passage.getByRole('button', { name: 'Utility Functions' }).click();
+  await passage.getByRole('button', { name: 'Random choice (either)' }).click();
+  await expect.poll(() => passageText(passage)).toBe('Keep<%= either("red", "blue") %>');
+
+  await setPassage(page, passage, '');
+  await passage.getByRole('button', { name: 'Utility Functions' }).click();
+  await passage.getByRole('button', { name: 'Load styles (commented example)' }).click();
+  await expect.poll(() => passageText(passage)).toBe('<% /* getStyles(["https://example.com/styles.css"]); */ %>');
+});
+
+test('documentation button opens the Snowman guide', async ({ page, context }) => {
+  const passage = await openPassage(page);
+  await context.route('https://videlais.github.io/snowman/2/', route =>
+    route.fulfill({ contentType: 'text/html', body: 'Documentation' })
+  );
+  const popup = page.waitForEvent('popup');
+  await passage.getByRole('button', { name: 'Documentation' }).click();
+  const documentation = await popup;
+  await expect(documentation).toHaveURL('https://videlais.github.io/snowman/2/');
+});
+
+test('inserted examples render in a running Snowman story', async ({ page }) => {
+  const passage = await openPassage(page);
+  await setPassage(page, passage, 'Hello');
+  await page.keyboard.press('ControlOrMeta+A');
+  await passage.getByRole('button', { name: 'HTML Shorthand' }).click();
+  await passage.getByRole('button', { name: 'Div with ID (<div#banner>)' }).click();
+  await passage.getByRole('textbox', { name: 'Passage Text' }).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('\n');
+  await passage.getByRole('button', { name: 'Utility Functions' }).click();
+  await passage.getByRole('button', { name: 'Random choice (either)' }).click();
+  await expect.poll(() => passageText(passage)).toBe('<div#banner>Hello</div>\n<%= either("red", "blue") %>');
+
+  const popup = page.waitForEvent('popup');
+  await passage.getByRole('button', { name: 'Test From Here' }).click();
+  const story = await popup;
+  await expect(story.locator('#banner')).toHaveText('Hello');
+  await expect(story.locator('tw-passage')).toContainText(/red|blue/);
 });
 
 test('syntax checker ignores JavaScript arrays but reports unclosed links', async ({ page }) => {

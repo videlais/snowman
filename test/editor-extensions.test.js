@@ -108,4 +108,66 @@ describe('Twine editor extensions', () => {
     extension.commands.smHeader1(editor);
     expect(lines).toEqual(['# Title']);
   });
+
+  test('list commands convert existing markers and exclude the unselected last line', () => {
+    const lines = ['- First', '* Second', 'Third'];
+    const editor = headingEditor(lines, { line: 0, ch: 0 }, { line: 2, ch: 0 });
+    extension.commands.smNumberedList(editor);
+    expect(lines).toEqual(['1. First', '1. Second', 'Third']);
+    extension.commands.smNumberedList(editor);
+    expect(lines).toEqual(['First', 'Second', 'Third']);
+  });
+
+  test('list commands toggle varied markers of the same kind', () => {
+    const lines = ['1. First', '2. Second'];
+    const editor = headingEditor(lines, { line: 0, ch: 0 }, { line: 1, ch: 9 });
+    extension.commands.smNumberedList(editor);
+    expect(lines).toEqual(['First', 'Second']);
+  });
+
+  test('shorthand wraps selected content or inserts a descriptive example', () => {
+    const doc = { getSelection: jest.fn(), replaceSelection: jest.fn() };
+    const editor = { getDoc: () => doc, focus: jest.fn() };
+    doc.getSelection.mockReturnValueOnce('Hello').mockReturnValueOnce('');
+    extension.commands.smClassSpan(editor);
+    extension.commands.smHiddenDiv(editor);
+    expect(doc.replaceSelection).toHaveBeenNthCalledWith(1, '<span.large.green>Hello</span>', 'around');
+    expect(doc.replaceSelection).toHaveBeenNthCalledWith(2, '<div->Hidden content</div>', 'around');
+  });
+
+  test('utility examples preserve selected text and insert after it', () => {
+    const doc = {
+      getCursor: jest.fn(() => ({ line: 0, ch: 4 })),
+      replaceRange: jest.fn()
+    };
+    const editor = { getDoc: () => doc, focus: jest.fn() };
+    extension.commands.smEitherExample(editor);
+    expect(doc.getCursor).toHaveBeenCalledWith('to');
+    expect(doc.replaceRange).toHaveBeenCalledWith('<%= either("red", "blue") %>', { line: 0, ch: 4 });
+  });
+
+  test('documentation command opens the Snowman guide', () => {
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    extension.commands.smDocumentation();
+    expect(open).toHaveBeenCalledWith('https://videlais.github.io/snowman/2/', '_blank', 'noopener,noreferrer');
+  });
+
+  test('toolbar icons use the Twine foreground color', () => {
+    const editor = { getOption: () => true };
+    const toolbar = extension.toolbar(editor, { foregroundColor: 'rgb(240, 240, 240)' });
+    expect(toolbar.every(item => decodeURIComponent(item.icon).includes('fill="rgb(240, 240, 240)"'))).toBe(true);
+  });
+
+  test('enables line numbers only when the editor needs them', () => {
+    const editor = {
+      getOption: jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true),
+      setOption: jest.fn()
+    };
+    const environment = { foregroundColor: '#000' };
+    extension.toolbar(editor, environment);
+    extension.toolbar(editor, environment);
+    expect(editor.getOption).toHaveBeenCalledWith('lineNumbers');
+    expect(editor.setOption).toHaveBeenCalledTimes(1);
+    expect(editor.setOption).toHaveBeenCalledWith('lineNumbers', true);
+  });
 });
