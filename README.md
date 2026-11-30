@@ -80,3 +80,22 @@ To build a new version of Snowman locally:
    ```
 
 The compiled story format will be available in the `dist/` directory as `format.js`.
+
+### Testing Twine editor extensions
+
+The Twine integration tests build Snowman, serve it alongside the official
+Twine 2.12.1 web release on `127.0.0.1:4178`, and use isolated Playwright
+browser contexts to install the format and exercise the passage editor. They
+do not use or change your installed Twine stories. On macOS or Linux:
+
+```bash
+TWINE_TEST_DIR="$(mktemp -d)"
+curl -fL https://github.com/klembot/twinejs/releases/download/2.12.1/twine-2.12.1-web.zip -o "$TWINE_TEST_DIR/twine-web.zip"
+printf '%s  %s\n' 999ebc7ddad3bfd4929948d6e62f9ce499c0ff97db87fc114bf1c6a6c37512d3 "$TWINE_TEST_DIR/twine-web.zip" | shasum -a 256 -c
+unzip -q "$TWINE_TEST_DIR/twine-web.zip" -d "$TWINE_TEST_DIR"
+TWINE_WEB_DIR="$TWINE_TEST_DIR/web" npm run test:twine
+```
+
+Stop if the checksum verification fails. If Playwright reports that Chromium
+is missing, run `npx playwright install chromium` and retry. The tests block
+service workers so the local format cannot be served from a stale cache.
