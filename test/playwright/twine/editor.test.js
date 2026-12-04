@@ -121,6 +121,35 @@ test('formatting commands edit only selected lines and replace heading levels', 
   await expect.poll(() => passageText(passage)).toBe('# Title');
 });
 
+test('colors HTML using Twine theme colors and preserves highlighting after edits', async ({ page }) => {
+  const passage = await openPassage(page);
+  const text = '<div\n class="banner" title="<%= s.name %>">Hello</div>\n<!-- <span>not a tag</span> -->\n<br/>\n[[Next]]';
+  await setPassage(page, passage, text);
+  const code = passage.locator('.CodeMirror-code');
+  await expect(code.locator('.cm-tag').filter({ hasText: '<div' })).toBeVisible();
+  await expect(code.locator('.cm-attribute').filter({ hasText: 'class' })).toBeVisible();
+  await expect(code.locator('.cm-string').filter({ hasText: 'banner' })).toBeVisible();
+  await expect(code.locator('.cm-variable').filter({ hasText: 'name' })).toBeVisible();
+  await expect(code.locator('.cm-comment').filter({ hasText: 'not a tag' })).toBeVisible();
+  await expect(code.locator('.cm-tag').filter({ hasText: 'span' })).toHaveCount(0);
+  await expect(code.locator('.cm-link')).toHaveText('[[Next]]');
+  const colors = await code.evaluate(element => {
+    const color = selector => getComputedStyle(element.querySelector(selector)).color;
+    return [color('.cm-tag'), color('.cm-attribute'), color('.cm-string')];
+  });
+  expect(new Set(colors).size).toBe(3);
+
+  await setPassage(page, passage, '<div title="unfinished');
+  await setPassage(page, passage, '<span id=message>Hello</span>\n[[Next]]');
+  await expect(code.locator('.cm-tag').first()).toHaveText('<span');
+  await expect(code.locator('.cm-attribute')).toHaveText('id');
+  await expect(code.locator('.cm-string')).toHaveText('message');
+  await expect(code.locator('.cm-link')).toHaveText('[[Next]]');
+  await passage.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Untitled Passage' }).dblclick();
+  await expect(code.locator('.cm-attribute')).toHaveText('id');
+});
+
 test('toolbar menus insert styles, HTML shorthand and utility examples', async ({ page }) => {
   const passage = await openPassage(page);
   await setPassage(page, passage, 'First\nSecond\nThird');

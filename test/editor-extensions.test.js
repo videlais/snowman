@@ -77,6 +77,69 @@ describe('Twine editor extensions', () => {
     expect(state.inTwineLink).toBe(false);
   });
 
+  test('colors HTML elements, attributes and values without coloring their text', () => {
+    const mode = extension.mode();
+    const state = mode.startState();
+    const tokens = tokenize(mode, state, '<my-card disabled data-count=2 title="a > b">Hello</my-card><br/>');
+    expect(tokens).toEqual(expect.arrayContaining([
+      { text: '<my-card', style: 'tag' },
+      { text: 'disabled', style: 'attribute' },
+      { text: 'data-count', style: 'attribute' },
+      { text: '2', style: 'string' },
+      { text: 'a > b', style: 'string' },
+      { text: '</my-card', style: 'tag' },
+      { text: '/>', style: 'tag' }
+    ]));
+    expect(tokens.filter(token => token.style === null).map(token => token.text).join('')).toContain('Hello');
+    expect(state.inHtmlTag).toBe(false);
+    expect(tokenize(mode, state, '1 < 2 and 3 > 2').every(token => token.style === null)).toBe(true);
+  });
+
+  test('keeps multiline HTML attributes around template expressions and literal delimiters', () => {
+    const mode = extension.mode();
+    const state = mode.startState();
+    tokenize(mode, state, '<div');
+    tokenize(mode, state, ' title="[[not a link]] < literal');
+    const tokens = tokenize(mode, state, '<%= s.name %> suffix" data-id=<%= s.id %> disabled>');
+    expect(tokens).toEqual(expect.arrayContaining([
+      { text: '<%=', style: 'keyword' },
+      { text: 'name', style: 'variable' },
+      { text: ' suffix', style: 'string' },
+      { text: 'data-id', style: 'attribute' },
+      { text: 'disabled', style: 'attribute' },
+      { text: '>', style: 'tag' }
+    ]));
+    expect(state.inTemplate).toBe(false);
+    expect(state.inTwineLink).toBe(false);
+    expect(state.inHtmlTag).toBe(false);
+    expect(state.htmlQuote).toBeNull();
+    expect(tokenize(mode, state, '[[Next]]')).toContainEqual({ text: '[[', style: 'link' });
+  });
+
+  test('colors multiline HTML comments without interpreting embedded syntax', () => {
+    const mode = extension.mode();
+    const state = mode.startState();
+    expect(tokenize(mode, state, '<!-- <div> <% [[Next]]').every(token => token.style === 'comment')).toBe(true);
+    const tokens = tokenize(mode, state, 'end --> <span>Text</span> <%= s.name %>');
+    expect(tokens).toContainEqual({ text: 'end -->', style: 'comment' });
+    expect(tokens).toContainEqual({ text: '<span', style: 'tag' });
+    expect(tokens).toContainEqual({ text: '<%=', style: 'keyword' });
+    expect(state.inHtmlComment).toBe(false);
+    expect(state.inTwineLink).toBe(false);
+  });
+
+  test('recognizes HTML shorthand and keeps HTML-looking JavaScript strings as strings', () => {
+    const mode = extension.mode();
+    const state = mode.startState();
+    for (const text of ['<a0>Link</a>', '<div->Hidden</div>', '<div#banner>Banner</div>', '<span.large.green>Styled</span>']) {
+      expect(tokenize(mode, state, text).filter(token => token.style === 'tag')).toHaveLength(4);
+      expect(state.inHtmlTag).toBe(false);
+    }
+    const tokens = tokenize(mode, state, '<%= "<div>" %>');
+    expect(tokens).toContainEqual({ text: '"<div>"', style: 'string' });
+    expect(tokens.some(token => token.style === 'tag')).toBe(false);
+  });
+
   test('checks link delimiters outside template code only', () => {
     const alert = jest.spyOn(window, 'alert').mockImplementation(() => {});
     extension.commands.smCheckSyntax({

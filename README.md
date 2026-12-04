@@ -16,6 +16,11 @@ Additional styling options are supplied through the inclusion of the [Marked](ht
 
 In Twine 2.4 and later, Snowman also provides passage-editor line numbers, syntax coloring, formatting commands, and a delimiter checker. The checker reports obvious unmatched template and link delimiters; it does not validate JavaScript.
 
+Syntax coloring includes HTML tags, attributes, quoted and unquoted values,
+and comments, using Twine's existing editor colors. Multiline tags and attribute
+values can contain Snowman template expressions without losing their highlighting.
+HTML shorthand is recognized, too.
+
 The passage editor's Styles menu formats selected text and lines. HTML
 Shorthand wraps selected text (or inserts an example), while Utility Functions
 inserts examples after the selection. The `renderToSelector` and `getStyles`
