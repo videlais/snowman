@@ -28,6 +28,16 @@ inserts examples after the selection. The `renderToSelector` and `getStyles`
 examples are commented out until you adapt them to your story. The Documentation
 button opens the Snowman guide.
 
+The experimental Preview button toggles an isolated Markdown preview in the
+passage editor. Click it again to return to editing. Template code is shown
+without running by default. To execute it, select **Run templates** in the
+preview. This runs JavaScript in a sandboxed frame with a fresh, empty `s` state
+each time the option is enabled. It cannot access the running story's state,
+scripts, jQuery (`$`), or helper functions; errors are displayed in the preview. Story styles,
+passage links, and other runtime behavior are not applied. Template code can
+still run indefinitely, so only enable it for code you trust. Use Twine's Test
+From Here for a full story preview.
+
 ## Want to learn more?
 
 The [official Snowman documentation](https://videlais.github.io/snowman/2/) has more details about Snowman including multiple examples of how to do various tasks.

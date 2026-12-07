@@ -12,6 +12,7 @@ start with version 2.1.1 and do not cover the full history of earlier releases.
 - Passage-editor syntax coloring for HTML tags, attributes, values, and comments,
   including multiline tags and embedded Snowman template expressions.
 - CSS syntax coloring for `<style>` elements and inline `style` attributes.
+- An experimental in-editor Markdown preview with opt-in isolated template execution.
 
 ### Changed
 

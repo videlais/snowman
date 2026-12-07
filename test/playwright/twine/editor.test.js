@@ -77,6 +77,66 @@ test('does not enable line numbers when editor extensions are disabled', async (
   await expect(passage.getByRole('button', { name: 'Check Syntax' })).toHaveCount(0);
 });
 
+test('toggles an isolated Markdown preview without changing the passage or selection', async ({ page }) => {
+  const passage = await openPassage(page);
+  const text = '# Header 1\n\nSome **bold** and *italic* text.\n\n- One\n- Two\n\n<%= s.name %>\n\n<script>parent.previewExecuted = true</script>';
+  await setPassage(page, passage, text);
+  await passage.locator('.CodeMirror').evaluate(element => {
+    element.CodeMirror.setSelection({ line: 0, ch: 2 }, { line: 0, ch: 8 });
+  });
+
+  await passage.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(passage.getByRole('textbox', { name: 'Passage Text' })).toBeHidden();
+  const preview = passage.frameLocator('iframe[title="Markdown preview"]');
+  await expect(preview.getByRole('heading', { name: 'Header 1', level: 1 })).toBeVisible();
+  await expect(preview.locator('strong')).toHaveText('bold');
+  await expect(preview.locator('em')).toHaveText('italic');
+  await expect(preview.locator('li')).toHaveText(['One', 'Two']);
+  await expect(preview.locator('body')).toContainText('<%= s.name %>');
+  expect(await page.evaluate(() => window.previewExecuted)).toBeUndefined();
+  await expect(passage.getByRole('button', { name: 'Test From Here' })).toBeVisible();
+
+  await passage.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(passage.getByRole('textbox', { name: 'Passage Text' })).toBeVisible();
+  await expect.poll(() => passageText(passage)).toBe(text);
+  const selection = await passage.locator('.CodeMirror').evaluate(element => element.CodeMirror.getSelection());
+  expect(selection).toBe('Header');
+
+  await setPassage(page, passage, '## Updated');
+  await passage.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(preview.getByRole('heading', { name: 'Updated', level: 2 })).toBeVisible();
+});
+
+test('runs preview templates only when opted in, with isolated fresh state and visible errors', async ({ page }) => {
+  const passage = await openPassage(page);
+  const text = '<% s.count = (s.count || 0) + 1; print("Printed"); %>\n\n# Count <%= s.count %>\n\n<%- "</script><b>escaped</b>" %>';
+  await setPassage(page, passage, text);
+  await passage.getByRole('button', { name: 'Preview', exact: true }).click();
+  const toggle = passage.getByRole('checkbox', { name: /Run templates/ });
+  const preview = passage.frameLocator('iframe[title="Markdown preview"]');
+  await expect(toggle).not.toBeChecked();
+  await expect(preview.locator('body')).toContainText('<%= s.count %>');
+
+  await toggle.check();
+  await expect(preview.getByRole('heading', { name: 'Count 1', level: 1 })).toBeVisible();
+  await expect(preview.locator('body')).toContainText('Printed');
+  await expect(preview.locator('body')).toContainText('</script><b>escaped</b>');
+  await expect(preview.locator('b')).toHaveCount(0);
+  await toggle.uncheck();
+  await expect(preview.locator('body')).toContainText('<%= s.count %>');
+  await toggle.check();
+  await expect(preview.getByRole('heading', { name: 'Count 1', level: 1 })).toBeVisible();
+
+  await passage.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect.poll(() => passageText(passage)).toBe(text);
+  await setPassage(page, passage, '<%= parent.document.title %>');
+  await passage.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(preview.locator('body')).toContainText('Template preview error:');
+  await expect.poll(() => passageText(passage)).toBe('<%= parent.document.title %>');
+});
+
 test('loads the built JSONP format and colors passage syntax in Twine', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

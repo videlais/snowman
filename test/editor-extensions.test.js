@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { marked } from 'marked';
 
 const hydrate = readFileSync('lib/editor-extensions/hydrate.js', 'utf8');
 const properties = {};
-new Function(hydrate).call(properties);
+new Function('marked', 'previewUnderscore', hydrate).call(properties, marked, '');
 const extension = properties.editorExtensions.twine['^2.4.0-alpha1'].codeMirror;
 
 function tokenize(mode, state, line) {

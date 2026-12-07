@@ -38,9 +38,11 @@ formatData.version = packageData.version;
 // Add the generated HTML as the source property
 formatData.source = finalHTML;
 
-// Add Twine 2.4+ editor extensions via hydrate.
-// Hydrate is executed by Twine with `this` bound to a format extension object.
-formatData.hydrate = readFileSync('lib/editor-extensions/hydrate.js', { encoding: 'utf8' });
+// Keep Marked local to the hydrate function rather than changing Twine's globals.
+const markedBrowser = readFileSync('node_modules/marked/lib/marked.umd.js', { encoding: 'utf8' });
+const underscoreBrowser = readFileSync('node_modules/underscore/underscore-umd-min.js', { encoding: 'utf8' });
+const editorExtensions = readFileSync('lib/editor-extensions/hydrate.js', { encoding: 'utf8' });
+formatData.hydrate = `const module = { exports: {} }; const exports = module.exports;\n${markedBrowser}\nconst marked = module.exports.marked;\nconst previewUnderscore = ${JSON.stringify(underscoreBrowser)};\n${editorExtensions}`;
 
 // Write the final format JavaScript file
 const formatJSON = JSON.stringify(formatData, null, 2);
