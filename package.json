@@ -39,6 +39,7 @@
     "@eslint/js": "^10.0.1",
     "@eslint/json": "^2.0.1",
     "@playwright/test": "^1.61.1",
+    "assert": "^2.1.0",
     "babel-loader": "^10.1.1",
     "babel-plugin-transform-import-meta": "^3.0.0",
     "baseline-browser-mapping": "^2.10.43",
@@ -51,8 +52,11 @@
     "globals": "^17.7.0",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
+    "jshint": "^2.13.6",
+    "process": "^0.11.10",
     "shelljs": "^0.10.0",
     "style-loader": "^4.0.0",
+    "util": "^0.12.5",
     "webpack": "^5.108.4",
     "webpack-bundle-analyzer": "^5.3.0",
     "webpack-cli": "^7.2.1"
@@ -77,6 +81,13 @@
     "test-exclude": {
       "glob": "^14.0.6",
       "minimatch": "^11.0.9"
+    },
+    "jshint": {
+      "lodash": "^4.17.24",
+      "minimatch": "^3.1.5"
+    },
+    "cli": {
+      "glob": "^14.0.6"
     }
   }
 }

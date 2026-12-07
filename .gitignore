@@ -8,6 +8,8 @@ pids
 .nyc_output
 coverage/
 test/playwright-results/twine/
+dist/editor-jshint.js
+dist/editor-jshint.js.LICENSE.txt
 
 # Dependency directories
 node_modules/

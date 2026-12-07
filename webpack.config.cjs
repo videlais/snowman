@@ -3,9 +3,15 @@ const webpack = require('webpack');
 
 module.exports = {
   mode: 'production',
-  entry: './lib/index.js',
+  entry: {
+    main: './lib/index.js',
+    'editor-jshint': {
+      import: 'jshint',
+      library: { name: 'snowmanJSHint', type: 'var' }
+    }
+  },
   output: {
-    filename: 'main.js',
+    filename: '[name].js',
     path: path.resolve(__dirname, 'dist'),
     clean: true, // Clean dist folder before each build
     // Optimize for web environments
@@ -80,6 +86,7 @@ module.exports = {
       $: 'jquery',
       jQuery: 'jquery',
       _: 'underscore',
+      process: 'process/browser',
     }),
     // Ignore moment.js locales if any dependencies use it
     new webpack.IgnorePlugin({
@@ -90,6 +97,10 @@ module.exports = {
   resolve: {
     // Faster module resolution
     extensions: ['.js'],
+    fallback: {
+      util: require.resolve('util/'),
+      assert: require.resolve('assert/'),
+    },
     alias: {
       // Use production builds of libraries when available
       'jquery': path.resolve(__dirname, 'node_modules/jquery/dist/jquery.min.js'),

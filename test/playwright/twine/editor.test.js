@@ -137,6 +137,30 @@ test('runs preview templates only when opted in, with isolated fresh state and v
   await expect.poll(() => passageText(passage)).toBe('<%= parent.document.title %>');
 });
 
+test('lints template JavaScript in the passage editor and clears stale diagnostics', async ({ page }) => {
+  const passage = await openPassage(page);
+  const text = '# Title\n<% if (s.ready) { %>\nHello <%= s.name %>\n<% } %>';
+  await setPassage(page, passage, text);
+  await passage.getByRole('button', { name: 'Lint JavaScript' }).click();
+  const results = passage.getByRole('region', { name: 'JavaScript lint results' });
+  await expect(results).toContainText('no issues found');
+  await expect.poll(() => passageText(passage)).toBe(text);
+
+  const invalid = '# Title\n<% const value = ; %>';
+  await setPassage(page, passage, invalid);
+  await expect(results).toHaveCount(0);
+  await passage.getByRole('button', { name: 'Lint JavaScript' }).click();
+  const diagnostic = results.getByRole('button', { name: /error at line 2, column 18/ });
+  await expect(diagnostic).toBeVisible();
+  await diagnostic.click();
+  await expect.poll(() => passage.locator('.CodeMirror').evaluate(element => element.CodeMirror.getCursor()))
+    .toEqual(expect.objectContaining({ line: 1, ch: 17 }));
+  await expect.poll(() => passageText(passage)).toBe(invalid);
+  await setPassage(page, passage, '<%= customStoryValue %>');
+  await passage.getByRole('button', { name: 'Lint JavaScript' }).click();
+  await expect(results).toContainText('no issues found');
+});
+
 test('loads the built JSONP format and colors passage syntax in Twine', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
