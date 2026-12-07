@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { marked } from 'marked';
+import jshint from 'jshint';
 
 const hydrate = readFileSync('lib/editor-extensions/hydrate.js', 'utf8');
 const properties = {};
-new Function('marked', 'previewUnderscore', hydrate).call(properties, marked, '');
+const { lintTemplate } = new Function('marked', 'previewUnderscore', 'snowmanJSHint',
+  hydrate + '\nreturn { lintTemplate };').call(properties, marked, '', jshint);
 const extension = properties.editorExtensions.twine['^2.4.0-alpha1'].codeMirror;
 
 function tokenize(mode, state, line) {
@@ -46,6 +48,36 @@ function headingEditor(lines, from, to) {
 
 describe('Twine editor extensions', () => {
   afterEach(() => jest.restoreAllMocks());
+
+  test('lints template code together without treating passage text as JavaScript', () => {
+    const text = '<% if (s.ready) { %>\n# Hello [[Next]]\n<%= ({name: customValue}).name %>\n<% } %>';
+    expect(lintTemplate(text)).toEqual({ count: 3, issues: [] });
+    expect(lintTemplate('Just **Markdown** and [[links]]')).toEqual({ count: 0, issues: [] });
+  });
+
+  test('maps JavaScript diagnostics to the original passage, including expression tags', () => {
+    const text = 'Heading\n<% const value = ; %>\n<%= s.value %>';
+    const { issues } = lintTemplate(text);
+    expect(issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ offset: text.indexOf(';'), severity: 'error' })
+    ]));
+    const expression = 'Hello <%= s.value + %>';
+    expect(lintTemplate(expression).issues.some(issue =>
+      issue.severity === 'error' && issue.offset >= expression.indexOf('+')
+    )).toBe(true);
+  });
+
+  test('keeps JavaScript comments and escaped output blocks separate from passage text', () => {
+    const text = '<% // comment %>\n<% const value = 2; %>\n<%- value %>';
+    expect(lintTemplate(text)).toEqual({ count: 3, issues: [] });
+  });
+
+  test('reports incomplete template delimiters instead of reporting a clean passage', () => {
+    const text = 'Text\n<% const value = 1';
+    expect(lintTemplate(text).issues).toEqual([
+      expect.objectContaining({ offset: 5, message: expect.stringContaining('Unclosed <%') })
+    ]);
+  });
 
   test('stops line comments at the template delimiter', () => {
     const mode = extension.mode();

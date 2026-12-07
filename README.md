@@ -16,6 +16,14 @@ Additional styling options are supplied through the inclusion of the [Marked](ht
 
 In Twine 2.4 and later, Snowman also provides passage-editor line numbers, syntax coloring, formatting commands, and a delimiter checker. The checker reports obvious unmatched template and link delimiters; it does not validate JavaScript.
 
+The experimental **Lint JavaScript** button checks JavaScript in the current
+passage's template blocks with JSHint without running it. Results include
+clickable passage positions and are cleared when the passage changes. Template
+blocks are checked together, but story JavaScript and other passages are not
+available to the checker, so unknown-variable warnings are disabled. JSHint
+may not recognize newer JavaScript syntax; a clean result does not guarantee
+that a story will run correctly.
+
 Syntax coloring includes HTML tags, attributes, quoted and unquoted values,
 and comments, using Twine's existing editor colors. Multiline tags and attribute
 values can contain Snowman template expressions without losing their highlighting.

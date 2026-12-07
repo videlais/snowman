@@ -41,8 +41,10 @@ formatData.source = finalHTML;
 // Keep Marked local to the hydrate function rather than changing Twine's globals.
 const markedBrowser = readFileSync('node_modules/marked/lib/marked.umd.js', { encoding: 'utf8' });
 const underscoreBrowser = readFileSync('node_modules/underscore/underscore-umd-min.js', { encoding: 'utf8' });
+const jshintBrowser = readFileSync('dist/editor-jshint.js', { encoding: 'utf8' });
+const jshintLicenses = readFileSync('dist/editor-jshint.js.LICENSE.txt', { encoding: 'utf8' });
 const editorExtensions = readFileSync('lib/editor-extensions/hydrate.js', { encoding: 'utf8' });
-formatData.hydrate = `const module = { exports: {} }; const exports = module.exports;\n${markedBrowser}\nconst marked = module.exports.marked;\nconst previewUnderscore = ${JSON.stringify(underscoreBrowser)};\n${editorExtensions}`;
+formatData.hydrate = `const module = { exports: {} }; const exports = module.exports;\n${markedBrowser}\nconst marked = module.exports.marked;\nconst previewUnderscore = ${JSON.stringify(underscoreBrowser)};\n${jshintLicenses}\n${jshintBrowser}\n${editorExtensions}`;
 
 // Write the final format JavaScript file
 const formatJSON = JSON.stringify(formatData, null, 2);
