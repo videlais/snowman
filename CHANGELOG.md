@@ -11,6 +11,7 @@ start with version 2.1.1 and do not cover the full history of earlier releases.
 - Expanded 2.X documentation, examples, and Twine Cookbook tests.
 - Passage-editor syntax coloring for HTML tags, attributes, values, and comments,
   including multiline tags and embedded Snowman template expressions.
+- CSS syntax coloring for `<style>` elements and inline `style` attributes.
 
 ### Changed
 

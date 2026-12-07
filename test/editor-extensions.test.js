@@ -140,6 +140,51 @@ describe('Twine editor extensions', () => {
     expect(tokens.some(token => token.style === 'tag')).toBe(false);
   });
 
+  test('colors CSS in style elements and inline style attributes', () => {
+    const mode = extension.mode();
+    const state = mode.startState();
+    const styleElement = tokenize(mode, state, '<style>.card:hover { color: #369; margin: 1.5rem; } @media screen { .compact { color: red; } }');
+    expect(styleElement).toEqual(expect.arrayContaining([
+      { text: '.card', style: 'qualifier' },
+      { text: ':hover', style: 'keyword' },
+      { text: 'color', style: 'property' },
+      { text: '#369', style: 'atom' },
+      { text: '1.5rem', style: 'number' },
+      { text: '.compact', style: 'qualifier' },
+      { text: 'red', style: 'atom' }
+    ]));
+    expect(state.inStyleElement).toBe(true);
+
+    const inlineStyle = tokenize(mode, state, '</style><div style="background-color: red; --gap: 2rem">Text</div>');
+    expect(inlineStyle).toEqual(expect.arrayContaining([
+      { text: 'background-color', style: 'property' },
+      { text: 'red', style: 'atom' },
+      { text: '--gap', style: 'variable-2' },
+      { text: '2rem', style: 'number' }
+    ]));
+    expect(inlineStyle.filter(token => token.style === null).map(token => token.text).join('')).toContain('Text');
+    expect(state.inStyleElement).toBe(false);
+    expect(state.inHtmlTag).toBe(false);
+    expect(state.htmlQuote).toBeNull();
+  });
+
+  test('preserves CSS highlighting across comments and template expressions', () => {
+    const mode = extension.mode();
+    const state = mode.startState();
+    tokenize(mode, state, '<style>/* style comment');
+    const tokens = tokenize(mode, state, 'continued */ .card { color: <%= s.color %>; }');
+    expect(tokens).toEqual(expect.arrayContaining([
+      { text: 'continued */', style: 'comment' },
+      { text: '.card', style: 'qualifier' },
+      { text: '<%=', style: 'keyword' },
+      { text: 'color', style: 'variable' },
+      { text: '%>', style: 'keyword' }
+    ]));
+    expect(state.inStyleElement).toBe(true);
+    expect(state.inTemplate).toBe(false);
+    expect(state.cssComment).toBe(false);
+  });
+
   test('checks link delimiters outside template code only', () => {
     const alert = jest.spyOn(window, 'alert').mockImplementation(() => {});
     extension.commands.smCheckSyntax({

@@ -19,7 +19,8 @@ In Twine 2.4 and later, Snowman also provides passage-editor line numbers, synta
 Syntax coloring includes HTML tags, attributes, quoted and unquoted values,
 and comments, using Twine's existing editor colors. Multiline tags and attribute
 values can contain Snowman template expressions without losing their highlighting.
-HTML shorthand is recognized, too.
+HTML shorthand is recognized, too. CSS selectors, properties, values, and
+comments are colored inside `<style>` elements and inline `style` attributes.
 
 The passage editor's Styles menu formats selected text and lines. HTML
 Shorthand wraps selected text (or inserts an example), while Utility Functions
@@ -95,7 +96,8 @@ The compiled story format will be available in the `dist/` directory as `format.
 The Twine integration tests build Snowman, serve it alongside the official
 Twine 2.12.1 web release on `127.0.0.1:4178`, and use isolated Playwright
 browser contexts to install the format and exercise the passage editor. They
-do not use or change your installed Twine stories. On macOS or Linux:
+do not use or change your installed Twine stories. The `test:twine` script
+requires `TWINE_WEB_DIR` and checks it before building. On macOS or Linux:
 
 ```bash
 TWINE_TEST_DIR="$(mktemp -d)"

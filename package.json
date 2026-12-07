@@ -11,6 +11,7 @@
     "test": "jest --config jest.config.cjs",
     "test:html": "jest --config jest.config.extended.cjs",
     "test:playwright": "playwright test test/playwright/cookbook/**/*.test.js --reporter=list",
+    "pretest:twine": "node -e \"if (!process.env.TWINE_WEB_DIR) { console.error('Set TWINE_WEB_DIR to the extracted Twine web release directory.'); process.exit(1); }\"",
     "test:twine": "npm run build && npm run compile && playwright test --config playwright.twine.config.cjs",
     "test:full": "npm run test && npm run test:html && npm run test:playwright",
     "lint": "eslint lib/*.js lib/**/*.js test/**/*.js scripts/**/*.js --fix",

@@ -150,6 +150,29 @@ test('colors HTML using Twine theme colors and preserves highlighting after edit
   await expect(code.locator('.cm-attribute')).toHaveText('id');
 });
 
+test('colors CSS in style elements and inline style attributes', async ({ page }) => {
+  const passage = await openPassage(page);
+  const text = '<style>\n.card:hover { color: #369; margin: 1.5rem; }\n</style>\n<div style="background-color: red; --gap: 2rem">Styled</div>';
+  await setPassage(page, passage, text);
+
+  const code = passage.locator('.CodeMirror-code');
+  await expect(code.locator('.cm-qualifier')).toHaveText('.card');
+  await expect(code.locator('.cm-keyword').filter({ hasText: ':hover' })).toBeVisible();
+  await expect(code.locator('.cm-property').filter({ hasText: /^color$/ })).toBeVisible();
+  await expect(code.locator('.cm-atom').filter({ hasText: '#369' })).toBeVisible();
+  await expect(code.locator('.cm-number').filter({ hasText: '1.5rem' })).toBeVisible();
+  await expect(code.locator('.cm-property').filter({ hasText: 'background-color' })).toBeVisible();
+  await expect(code.locator('.cm-atom').filter({ hasText: 'red' })).toBeVisible();
+  await expect(code.locator('.cm-variable-2').filter({ hasText: '--gap' })).toBeVisible();
+  await expect(code.locator('.cm-number').filter({ hasText: '2rem' })).toBeVisible();
+
+  const colors = await code.evaluate(element => {
+    const color = selector => getComputedStyle(element.querySelector(selector)).color;
+    return ['.cm-qualifier', '.cm-property', '.cm-atom', '.cm-number'].map(color);
+  });
+  expect(new Set(colors).size).toBeGreaterThan(1);
+});
+
 test('toolbar menus insert styles, HTML shorthand and utility examples', async ({ page }) => {
   const passage = await openPassage(page);
   await setPassage(page, passage, 'First\nSecond\nThird');
