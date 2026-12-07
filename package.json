@@ -32,7 +32,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.0",
     "@tabler/icons": "^3.46.0",
-    "babel-jest": "~30.4.1",
+    "babel-jest": "~30.5.2",
     "codemirror": "^6.0.2",
     "css-loader": "^7.1.4",
     "css-minimizer-webpack-plugin": "^8.0.0",
@@ -41,7 +41,7 @@
     "eslint-plugin-jsdoc": "^65.6.0",
     "extwee": "^2.3.18",
     "globals": "^17.13.0",
-    "jest": "~30.4.2",
+    "jest": "~30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "mini-css-extract-plugin": "^2.10.2",
     "open": "^11.0.0",
@@ -53,6 +53,16 @@
     "webpack-dev-server": "^6.0.0"
   },
   "overrides": {
-    "@typescript-eslint/utils": "^8.57.1"
+    "@typescript-eslint/utils": "^8.57.1",
+    "minimatch": "11.0.10",
+    "@jest/reporters": {
+      "glob": "14.0.8"
+    },
+    "jest-config": {
+      "glob": "14.0.8"
+    },
+    "test-exclude": {
+      "glob": "14.0.8"
+    }
   }
 }
